@@ -52,23 +52,121 @@ utils.plot_train_cv_mses(
 
 ## Classification Model
 
-For classification, follow the same train/CV workflow without adding polynomial features. Fit the scaler on the training data only, train a classifier, and apply the same scaler to the CV set. Use classification error (the fraction of incorrect predictions) instead of MSE.
+For classification, follow the same train/CV workflow without adding polynomial features. Scale the input features using statistics learned from the training set only; do not scale the model or fit the scaler on the CV or test data. The neural network's final layer returns logits. Configure the model with an optimizer such as Adam and `BinaryCrossentropy(from_logits=True)` for numerically stable training.
 
-For each classifier configuration being evaluated:
+For each candidate model:
 
-1. Scale the training features, fitting the mean and standard deviation on the training data only.
-2. Train a classification model.
-3. Compute the training classification error.
-4. Apply the same fitted scaler to the CV set and compute the CV classification error.
+1. Fit a feature scaler on the training features, then use it to transform the training, CV, and test features.
+2. Compile the model with the optimizer and logits-aware binary cross-entropy loss, then train it on the training set.
+3. Apply the sigmoid function to predictions (logits) to get probabilities for the training and CV sets.
+4. Threshold the probabilities (default `0.5`) to get class labels.
+5. Compute misclassification error (`np.mean(preds != y)`) on the training and CV sets to assess fit and compare candidate models.
+6. Select the model with the lowest CV error, then evaluate the selected model on the test set. Use the test set only for this final evaluation.
 
 ```python
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras import Sequential
+from tensorflow.keras.layers import Dense
+from tensorflow.keras.losses import BinaryCrossentropy
+from tensorflow.keras.optimizers import Adam
+from sklearn.datasets import make_moons
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+# Reproducibility
+tf.random.set_seed(42)
+np.random.seed(42)
+
+# 1. Create train, cross-validation, and test sets.
+X, y = make_moons(n_samples=1500, noise=0.22, random_state=42)
+X_train, X_temp, y_train, y_temp = train_test_split(
+    X, y, test_size=0.40, random_state=42, stratify=y
+)
+X_cv, X_test, y_cv, y_test = train_test_split(
+    X_temp, y_temp, test_size=0.50, random_state=42, stratify=y_temp
+)
+
+# 2. Scale features. Fit only on the training set.
 scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train)
+X_train = scaler.fit_transform(X_train)
+X_cv = scaler.transform(X_cv)
+X_test = scaler.transform(X_test)
 
-model = LogisticRegression(max_iter=1000).fit(X_train_scaled, y_train)
+# 3. Build fresh instances of candidate architectures.
+def build_models(input_dim: int):
+    model_small = Sequential(
+        [
+            Dense(16, activation="relu", input_shape=(input_dim,)),
+            Dense(1, activation="linear"),  # Logits, not probabilities.
+        ],
+        name="model_small",
+    )
 
-X_cv_scaled = scaler.transform(X_cv)
+    model_medium = Sequential(
+        [
+            Dense(32, activation="relu", input_shape=(input_dim,)),
+            Dense(16, activation="relu"),
+            Dense(1, activation="linear"),
+        ],
+        name="model_medium",
+    )
 
-train_error = 1 - accuracy_score(y_train, model.predict(X_train_scaled))
-cv_error = 1 - accuracy_score(y_cv, model.predict(X_cv_scaled))
+    model_large = Sequential(
+        [
+            Dense(64, activation="relu", input_shape=(input_dim,)),
+            Dense(32, activation="relu"),
+            Dense(16, activation="relu"),
+            Dense(1, activation="linear"),
+        ],
+        name="model_large",
+    )
+
+    return [model_small, model_medium, model_large]
+
+
+def eval_misclassification_error(model, X_data, y_data, threshold=0.5):
+    logits = model.predict(X_data, verbose=0)
+    probs = tf.math.sigmoid(logits).numpy().reshape(-1)
+    preds = (probs >= threshold).astype(int)
+    return np.mean(preds != y_data)
+
+
+# 4. Train each candidate and compare training and CV error.
+models = build_models(input_dim=X_train.shape[1])
+results = []
+
+for model in models:
+    model.compile(
+        optimizer=Adam(learning_rate=1e-2),
+        loss=BinaryCrossentropy(from_logits=True),
+    )
+
+    model.fit(
+        X_train,
+        y_train,
+        epochs=60,
+        batch_size=32,
+        verbose=0,
+    )
+
+    train_err = eval_misclassification_error(model, X_train, y_train)
+    cv_err = eval_misclassification_error(model, X_cv, y_cv)
+    results.append((model.name, train_err, cv_err, model))
+
+print(f"{'Model':<14} {'Train Err':>10} {'CV Err':>10}")
+print("-" * 36)
+for name, train_err, cv_err, _ in results:
+    print(f"{name:<14} {train_err:>10.4f} {cv_err:>10.4f}")
+
+# 5. Select by CV error, then evaluate once on the test set.
+best_name, best_train_err, best_cv_err, best_model = min(
+    results, key=lambda result: result[2]
+)
+test_err = eval_misclassification_error(best_model, X_test, y_test)
+
+sample_logits = best_model.predict(X_cv[:5], verbose=0)
+sample_probs = tf.math.sigmoid(sample_logits).numpy().reshape(-1)
+print(f"\nBest model: {best_name} | Test Err: {test_err:.4f}")
+print("Sample CV probabilities:", np.round(sample_probs, 3))
 ```
