@@ -171,9 +171,21 @@ print("Sample CV probabilities:", np.round(sample_probs, 3))
 
 ## Bias/Variance
 
-| Scenario | J_train | J_cv | Diagnosis | Core Fixes |
-|---|---|---|---|---|
-| Both high (close together) | High | High | High Bias (Underfitting) | More features, polynomial features, smaller λ, bigger model |
-| Gap is big | Low | High | High Variance (Overfitting) | More training data, fewer features, larger λ, regularization |
-| Worst case | High | Much higher | High Bias + High Variance | Add capacity/features and add data/regularization |
-| Ideal | Low | Low | Just Right | Keep / minor tuning |
+| J_train | J_cv | Diagnosis |
+|---|---|---|
+| High | High | High Bias |
+| Low | High | High Variance |
+| High | Much higher | High Bias + High Variance |
+| Low | Low | Good fit |
+
+### High Variance: 3 Fixes
+
+1. Get more training data.
+2. Try fewer features (lower-degree polynomials).
+3. Increase λ (regularization), pushing weights toward 0.
+
+### High Bias: 3 Fixes
+
+1. Do not add training data; it will converge to high error.
+2. Add more features (higher-degree polynomials).
+3. Decrease λ (regularization).
