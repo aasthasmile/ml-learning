@@ -168,3 +168,12 @@ sample_probs = tf.math.sigmoid(sample_logits).numpy().reshape(-1)
 print(f"\nBest model: {best_name} | Test Err: {test_err:.4f}")
 print("Sample CV probabilities:", np.round(sample_probs, 3))
 ```
+
+## Bias/Variance
+
+| Scenario | J_train | J_cv | Diagnosis | Core Fixes |
+|---|---|---|---|---|
+| Both high (close together) | High | High | High Bias (Underfitting) | More features, polynomial features, smaller λ, bigger model |
+| Gap is big | Low | High | High Variance (Overfitting) | More training data, fewer features, larger λ, regularization |
+| Worst case | High | Much higher | High Bias + High Variance | Add capacity/features and add data/regularization |
+| Ideal | Low | Low | Just Right | Keep / minor tuning |
