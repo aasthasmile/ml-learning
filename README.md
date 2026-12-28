@@ -52,16 +52,14 @@ utils.plot_train_cv_mses(
 
 ## Classification Model
 
-For classification, follow the same train/CV workflow without adding polynomial features. Scale the input features using statistics learned from the training set only; do not scale the model or fit the scaler on the CV or test data. The neural network's final layer returns logits. Configure the model with an optimizer such as Adam and `BinaryCrossentropy(from_logits=True)` for numerically stable training.
+Compare candidate classifiers using training and CV error.
 
-For each candidate model:
-
-1. Fit a feature scaler on the training features, then use it to transform the training, CV, and test features.
-2. Compile the model with the optimizer and logits-aware binary cross-entropy loss, then train it on the training set.
-3. Apply the sigmoid function to predictions (logits) to get probabilities for the training and CV sets.
-4. Threshold the probabilities (default `0.5`) to get class labels.
-5. Compute misclassification error (`np.mean(preds != y)`) on the training and CV sets to assess fit and compare candidate models.
-6. Select the model with the lowest CV error, then evaluate the selected model on the test set. Use the test set only for this final evaluation.
+1. Scale features using training statistics.
+2. Train with logits-aware loss.
+3. Convert logits to probabilities.
+4. Threshold probabilities into class labels.
+5. Compare training and CV errors.
+6. Test the best model.
 
 ```python
 import numpy as np
