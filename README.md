@@ -169,6 +169,34 @@ print(f"\nBest model: {best_name} | Test Err: {test_err:.4f}")
 print("Sample CV probabilities:", np.round(sample_probs, 3))
 ```
 
+## Decision Tree
+
+A decision tree chooses a feature split that reduces uncertainty about the class. In this cat example, `p₁` is the fraction of cats at a node, and `H(p₁)` is the binary entropy at that node.
+
+```mermaid
+flowchart TD
+    root(("All Animals<br/>H(p₁, root)"))
+    split(("Ear Shape?"))
+    pointy(("Pointy ears<br/>w_left · H(p₁, left)"))
+    round(("Floppy / round ears<br/>w_right · H(p₁, right)"))
+
+    root --> split
+    split --> pointy
+    split --> round
+```
+
+The information gain is the entropy before the split minus the weighted entropy of its two branches:
+
+$$
+\text{IG} = H(p_{1,\text{root}}) -
+\left(
+w_{\text{left}} \cdot H(p_{1,\text{left}})
++ w_{\text{right}} \cdot H(p_{1,\text{right}})
+\right)
+$$
+
+Here, `w_left` and `w_right` are the fractions of examples that go to each branch. A larger information gain means the split does a better job separating cats from non-cats.
+
 ## Bias/Variance
 
 | J_train | J_cv | Diagnosis |
