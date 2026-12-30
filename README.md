@@ -188,11 +188,13 @@ flowchart TD
 The information gain is the entropy before the split minus the weighted entropy of its two branches:
 
 $$
-\text{IG} = H(p_{1,\text{root}}) -
-\left(
+\begin{aligned}
+\text{IG} &= H(p_{1,\text{root}}) \\
+&\quad - \left(
 w_{\text{left}} \cdot H(p_{1,\text{left}})
 + w_{\text{right}} \cdot H(p_{1,\text{right}})
 \right)
+\end{aligned}
 $$
 
 Here, `w_left` and `w_right` are the fractions of examples that go to each branch. A larger information gain means the split does a better job separating cats from non-cats.
