@@ -197,6 +197,15 @@ $$
 
 Here, `w_left` and `w_right` are the fractions of examples that go to each branch. A larger information gain means the split does a better job separating cats from non-cats.
 
+### Pre-pruning Stopping Criteria
+
+Stop growing a branch when any of these conditions is met:
+
+1. **Pure node:** All examples belong to one class, so entropy or impurity is zero.
+2. **Maximum depth:** The tree has reached its `max_depth` limit.
+3. **Minimum samples to split:** The node has fewer than `min_samples_split` examples, or there are no features left to split on.
+4. **Minimum gain or leaf size:** The best available information gain is below its threshold, or a proposed split would create a leaf with fewer than `min_samples_leaf` examples.
+
 ## Bias/Variance
 
 | J_train | J_cv | Diagnosis |
